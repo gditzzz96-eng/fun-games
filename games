@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Party Minigames</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: radial-gradient(circle at top, #222 0, #000 60%);
+      color: #f5f5f5;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      align-items: center;
+    }
+    header {
+      text-align: center;
+      padding: 20px 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2.4rem;
+    }
+    #menu {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 20px 20px;
+      max-width: 900px;
+    }
+    .game-btn {
+      background: #1e88e5;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+    }
+    .game-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      background: #42a5f5;
+    }
+    #game-area {
+      background: #111;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      width: 90%;
+      max-width: 900px;
+      min-height: 260px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    #game-title {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+    #game-content {
+      margin-top: 10px;
+    }
+    button {
+      font-family: inherit;
+    }
+    .center {
+      text-align: center;
+    }
+    .big {
+      font-size: 1.2rem;
+    }
+    input, select {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #222;
+      color: #eee;
+      margin: 4px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      gap: 6px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .cell {
+      width: 80px;
+      height: 80px;
+      background: #222;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      cursor: pointer;
+    }
+    .cell:hover {
+      background: #333;
+    }
+    .target {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e53935;
+      position: absolute;
+      cursor: pointer;
+    }
+    #aim-area {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 250px;
+      margin: 0 auto;
+      background: #222;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 70px);
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .card {
+      width: 70px;
+      height: 90px;
+      background: #222;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.4rem;
+    }
+    .card.revealed {
+      background: #3949ab;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Party Minigames</h1>
+    <p>10 quick games you can play with friends on one screen.</p>
+  </header>
+
+  <div id="menu"></div>
+
+  <div id="game-area">
+    <div id="game-title"></div>
+    <div id="game-content"></div>
+  </div>
+
+  <script>
+    const games = [
+      { id: 'reaction-duel', name: 'Reaction Duel (A vs L)' },
+      { id: 'click-race', name: 'Click Race' },
+      { id: 'guess-number', name: 'Guess the Number (vs Friend)' },
+      { id: 'tic-tac-toe', name: 'Tic-Tac-Toe' },
+      { id: 'rps', name: 'Rock Paper Scissors' },
+      { id: 'memory', name: 'Mini Memory Match' },
+      { id: 'typing-race', name: 'Typing Race' },
+      { id: 'coin-bet', name: 'Coin Flip Bet' },
+      { id: 'aim-trainer', name: 'Aim Trainer' },
+      { id: 'trivia', name: 'Trivia Duel' }
+    ];
+
+    const menu = document.getElementById('menu');
+    const gameTitle = document.getElementById('game-title');
+    const gameContent = document.getElementById('game-content');
+
+    games.forEach(g => {
+      const btn = document.createElement('button');
+      btn.textContent = g.name;
+      btn.className = 'game-btn';
+      btn.onclick = () => loadGame(g.id);
+      menu.appendChild(btn);
+    });
+
+    function clearGame() {
+      gameContent.innerHTML = '';
+      window.onkeydown = null;
+    }
+
+    function loadGame(id) {
+      clearGame();
+      if (id === 'reaction-duel') reactionDuel();
+      if (id === 'click-race') clickRace();
+      if (id === 'guess-number') guessNumber();
+      if (id === 'tic-tac-toe') ticTacToe();
+      if (id === 'rps') rpsGame();
+      if (id === 'memory') memoryGame();
+      if (id === 'typing-race') typingRace();
+      if (id === 'coin-bet') coinBet();
+      if (id === 'aim-trainer') aimTrainer();
+      if (id === 'trivia') triviaDuel();
+    }
+
+    // 1. Reaction Duel
+    function reactionDuel() {
+      gameTitle.textContent = 'Reaction Duel';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Player 1: press <b>A</b> • Player 2: press <b>L</b></p>
+        <p>Wait for "GO!" then react as fast as you can.</p>
+        <button id="start">Start Round</button>
+        <p id="status" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+
+      const status = div.querySelector('#status');
+      div.querySelector('#start').onclick = () => {
+        status.textContent = 'Get ready...';
+        window.onkeydown = null;
+        const delay = 1000 + Math.random() * 3000;
+        setTimeout(() => {
+          status.textContent = 'GO!';
+          const startTime = performance.now();
+          window.onkeydown = e => {
+            if (e.key.toLowerCase() === 'a') {
+              const t = (performance.now() - startTime).toFixed(0);
+              status.textContent = `Player 1 wins! (${t} ms)`;
+              window.onkeydown = null;
+            } else if (e.key.toLowerCase() === 'l') {
+              const t = (performance.now() - startTime).toFixed(0);
+              status.textContent = `Player 2 wins! (${t} ms)`;
+              window.onkeydown = null;
+            }
+          };
+        }, delay);
+      };
+    }
+
+    // 2. Click Race
+    function clickRace() {
+      gameTitle.textContent = 'Click Race';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Player 1 clicks LEFT button, Player 2 clicks RIGHT button. First to 20 wins.</p>
+        <button id="p1">Player 1</button>
+        <button id="p2">Player 2</button>
+        <p id="score" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      let s1 = 0, s2 = 0;
+      const score = div.querySelector('#score');
+      function update() {
+        score.textContent = `P1: ${s1} • P2: ${s2}`;
+        if (s1 >= 20) score.textContent += ' — Player 1 wins!';
+        if (s2 >= 20) score.textContent += ' — Player 2 wins!';
+      }
+      update();
+      div.querySelector('#p1').onclick = () => { if (s1 < 20 && s2 < 20) { s1++; update(); } };
+      div.querySelector('#p2').onclick = () => { if (s1 < 20 && s2 < 20) { s2++; update(); } };
+    }
+
+    // 3. Guess the Number
+    function guessNumber() {
+      gameTitle.textContent = 'Guess the Number';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Player 1 thinks of a number between 1 and 50. Player 2 guesses.</p>
+        <input id="secret" type="number" placeholder="Secret (hidden)" />
+        <button id="lock">Lock Secret</button>
+        <br>
+        <input id="guess" type="number" placeholder="Guess" />
+        <button id="try">Try</button>
+        <p id="status" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      const secretInput = div.querySelector('#secret');
+      const guessInput = div.querySelector('#guess');
+      const status = div.querySelector('#status');
+      let secret = null;
+      div.querySelector('#lock').onclick = () => {
+        secret = parseInt(secretInput.value);
+        if (!secret || secret < 1 || secret > 50) {
+          status.textContent = 'Pick a number between 1 and 50.';
+        } else {
+          status.textContent = 'Secret locked. Player 2, start guessing.';
+          secretInput.value = '';
+        }
+      };
+      div.querySelector('#try').onclick = () => {
+        if (!secret) {
+          status.textContent = 'Lock a secret first.';
+          return;
+        }
+        const g = parseInt(guessInput.value);
+        if (!g) return;
+        if (g === secret) status.textContent = 'Correct! Player 2 wins!';
+        else if (g < secret) status.textContent = 'Too low.';
+        else status.textContent = 'Too high.';
+      };
+    }
+
+    // 4. Tic-Tac-Toe
+    function ticTacToe() {
+      gameTitle.textContent = 'Tic-Tac-Toe';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `<p>Player 1: X • Player 2: O</p><p id="turn" class="big"></p>`;
+      const board = document.createElement('div');
+      board.className = 'board';
+      div.appendChild(board);
+      gameContent.appendChild(div);
+
+      let cells = Array(9).fill(null);
+      let current = 'X';
+      const turn = div.querySelector('#turn');
+      turn.textContent = 'Turn: Player 1 (X)';
+
+      function checkWin() {
+        const wins = [
+          [0,1,2],[3,4,5],[6,7,8],
+          [0,3,6],[1,4,7],[2,5,8],
+          [0,4,8],[2,4,6]
+        ];
+        for (const [a,b,c] of wins) {
+          if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return cells[a];
+        }
+        if (cells.every(c => c)) return 'draw';
+        return null;
+      }
+
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.onclick = () => {
+          if (cells[i] || checkWin()) return;
+          cells[i] = current;
+          cell.textContent = current;
+          const winner = checkWin();
+          if (winner === 'X') turn.textContent = 'Player 1 (X) wins!';
+          else if (winner === 'O') turn.textContent = 'Player 2 (O) wins!';
+          else if (winner === 'draw') turn.textContent = 'Draw!';
+          else {
+            current = current === 'X' ? 'O' : 'X';
+            turn.textContent = current === 'X' ? 'Turn: Player 1 (X)' : 'Turn: Player 2 (O)';
+          }
+        };
+        board.appendChild(cell);
+      }
+    }
+
+    // 5. Rock Paper Scissors
+    function rpsGame() {
+      gameTitle.textContent = 'Rock Paper Scissors';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Each player secretly chooses, then reveal.</p>
+        <select id="p1">
+          <option value="">P1 choice</option>
+          <option>Rock</option><option>Paper</option><option>Scissors</option>
+        </select>
+        <select id="p2">
+          <option value="">P2 choice</option>
+          <option>Rock</option><option>Paper</option><option>Scissors</option>
+        </select>
+        <button id="go">Reveal</button>
+        <p id="result" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      const p1 = div.querySelector('#p1');
+      const p2 = div.querySelector('#p2');
+      const result = div.querySelector('#result');
+      div.querySelector('#go').onclick = () => {
+        const a = p1.value, b = p2.value;
+        if (!a || !b) { result.textContent = 'Both players must choose.'; return; }
+        if (a === b) result.textContent = 'Draw.';
+        else if (
+          (a === 'Rock' && b === 'Scissors') ||
+          (a === 'Paper' && b === 'Rock') ||
+          (a === 'Scissors' && b === 'Paper')
+        ) result.textContent = 'Player 1 wins!';
+        else result.textContent = 'Player 2 wins!';
+      };
+    }
+
+    // 6. Mini Memory Match
+    function memoryGame() {
+      gameTitle.textContent = 'Mini Memory Match';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `<p>Take turns flipping two cards. Match = +1 point.</p><p id="info" class="big"></p>`;
+      const grid = document.createElement('div');
+      grid.className = 'card-grid';
+      div.appendChild(grid);
+      gameContent.appendChild(div);
+
+      const symbols = ['🍎','🍎','⭐','⭐','🔥','🔥','🎵','🎵'];
+      symbols.sort(() => Math.random() - 0.5);
+      let cards = [];
+      let first = null;
+      let lock = false;
+      let turn = 1;
+      let score1 = 0, score2 = 0;
+      const info = div.querySelector('#info');
+      function updateInfo() {
+        info.textContent = `P1: ${score1} • P2: ${score2} — Turn: Player ${turn}`;
+      }
+      updateInfo();
+
+      symbols.forEach((sym, idx) => {
+        const c = document.createElement('div');
+        c.className = 'card';
+        c.dataset.symbol = sym;
+        c.dataset.index = idx;
+        c.onclick = () => {
+          if (lock || c.classList.contains('revealed')) return;
+          c.classList.add('revealed');
+          c.textContent = sym;
+          if (!first) {
+            first = c;
+          } else {
+            lock = true;
+            const second = c;
+            if (first.dataset.symbol === second.dataset.symbol) {
+              if (turn === 1) score1++; else score2++;
+              updateInfo();
+              first = null;
+              lock = false;
+            } else {
+              setTimeout(() => {
+                first.classList.remove('revealed');
+                second.classList.remove('revealed');
+                first.textContent = '';
+                second.textContent = '';
+                first = null;
+                lock = false;
+                turn = turn === 1 ? 2 : 1;
+                updateInfo();
+              }, 700);
+            }
+          }
+        };
+        grid.appendChild(c);
+        cards.push(c);
+      });
+    }
+
+    // 7. Typing Race
+    function typingRace() {
+      gameTitle.textContent = 'Typing Race';
+      const div = document.createElement('div');
+      div.className = 'center';
+      const sentence = 'coding with friends is more fun';
+      div.innerHTML = `
+        <p>Both players type this sentence. Fastest wins.</p>
+        <p class="big">"${sentence}"</p>
+        <p>P1:</p>
+        <input id="p1" style="width:80%" />
+        <p>P2:</p>
+        <input id="p2" style="width:80%" />
+        <button id="start">Start Race</button>
+        <p id="status" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      const p1 = div.querySelector('#p1');
+      const p2 = div.querySelector('#p2');
+      const status = div.querySelector('#status');
+      let startTime = null;
+      div.querySelector('#start').onclick = () => {
+        p1.value = '';
+        p2.value = '';
+        status.textContent = 'Go!';
+        startTime = performance.now();
+      };
+      function check() {
+        if (!startTime) return;
+        const now = performance.now();
+        if (p1.value === sentence && p2.value === sentence) {
+          status.textContent = 'Tie!';
+          startTime = null;
+        } else if (p1.value === sentence) {
+          status.textContent = `Player 1 wins! (${(now - startTime).toFixed(0)} ms)`;
+          startTime = null;
+        } else if (p2.value === sentence) {
+          status.textContent = `Player 2 wins! (${(now - startTime).toFixed(0)} ms)`;
+          startTime = null;
+        }
+      }
+      p1.addEventListener('input', check);
+      p2.addEventListener('input', check);
+    }
+
+    // 8. Coin Flip Bet
+    function coinBet() {
+      gameTitle.textContent = 'Coin Flip Bet';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Each player chooses Heads or Tails, then flip.</p>
+        <select id="p1">
+          <option value="">P1</option>
+          <option>Heads</option><option>Tails</option>
+        </select>
+        <select id="p2">
+          <option value="">P2</option>
+          <option>Heads</option><option>Tails</option>
+        </select>
+        <button id="flip">Flip Coin</button>
+        <p id="result" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      const p1 = div.querySelector('#p1');
+      const p2 = div.querySelector('#p2');
+      const result = div.querySelector('#result');
+      div.querySelector('#flip').onclick = () => {
+        const a = p1.value, b = p2.value;
+        if (!a || !b) { result.textContent = 'Both must choose.'; return; }
+        const coin = Math.random() < 0.5 ? 'Heads' : 'Tails';
+        let text = `Coin: ${coin}. `;
+        if (a === coin && b === coin) text += 'Both win!';
+        else if (a === coin) text += 'Player 1 wins!';
+        else if (b === coin) text += 'Player 2 wins!';
+        else text += 'No one wins.';
+        result.textContent = text;
+      };
+    }
+
+    // 9. Aim Trainer
+    function aimTrainer() {
+      gameTitle.textContent = 'Aim Trainer';
+      const div = document.createElement('div');
+      div.className = 'center';
+      div.innerHTML = `
+        <p>Take turns: 10 clicks each. Fastest total time wins.</p>
+        <button id="start">Start for Player 1</button>
+        <p id="info" class="big"></p>
+        <div id="aim-area"></div>
+      `;
+      gameContent.appendChild(div);
+      const area = div.querySelector('#aim-area');
+      const info = div.querySelector('#info');
+      let clicks = 0;
+      let startTime = null;
+      let times = {1: null, 2: null};
+      let currentPlayer = 1;
+
+      function spawnTarget() {
+        area.innerHTML = '';
+        const t = document.createElement('div');
+        t.className = 'target';
+        const rect = area.getBoundingClientRect();
+        const x = Math.random() * (rect.width - 40);
+        const y = Math.random() * (rect.height - 40);
+        t.style.left = x + 'px';
+        t.style.top = y + 'px';
+        t.onclick = () => {
+          clicks++;
+          if (clicks < 10) spawnTarget();
+          else {
+            const total = performance.now() - startTime;
+            times[currentPlayer] = total;
+            area.innerHTML = '';
+            info.textContent = `Player ${currentPlayer} time: ${total.toFixed(0)} ms`;
+            if (currentPlayer === 1) {
+              currentPlayer = 2;
+              div.querySelector('#start').textContent = 'Start for Player 2';
+            } else {
+              if (times[1] < times[2]) info.textContent += ' — Player 1 wins!';
+              else if (times[2] < times[1]) info.textContent += ' — Player 2 wins!';
+              else info.textContent += ' — Tie!';
+            }
+          }
+        };
+        area.appendChild(t);
+      }
+
+      div.querySelector('#start').onclick = () => {
+        clicks = 0;
+        startTime = performance.now();
+        info.textContent = `Player ${currentPlayer} aiming...`;
+        spawnTarget();
+      };
+    }
+
+    // 10. Trivia Duel
+    function triviaDuel() {
+      gameTitle.textContent = 'Trivia Duel';
+      const div = document.createElement('div');
+      div.className = 'center';
+      const questions = [
+        { q: 'How many continents are there?', a: '7' },
+        { q: 'What planet is known as the Red Planet?', a: 'mars' },
+        { q: 'What is 9 + 10?', a: '19' },
+        { q: 'What language is this site written in?', a: 'html' },
+        { q: 'What is the capital of France?', a: 'paris' }
+      ];
+      let index = 0;
+      let score1 = 0, score2 = 0;
+      div.innerHTML = `
+        <p>Players take turns answering. Correct = +1 point.</p>
+        <p id="q" class="big"></p>
+        <p>Player 1 answer:</p>
+        <input id="p1" />
+        <p>Player 2 answer:</p>
+        <input id="p2" />
+        <button id="check">Check</button>
+        <p id="status" class="big"></p>
+      `;
+      gameContent.appendChild(div);
+      const qEl = div.querySelector('#q');
+      const p1 = div.querySelector('#p1');
+      const p2 = div.querySelector('#p2');
+      const status = div.querySelector('#status');
+
+      function showQuestion() {
+        if (index >= questions.length) {
+          status.textContent = `Game over. P1: ${score1} • P2: ${score2}`;
+          qEl.textContent = 'No more questions.';
+          return;
+        }
+        qEl.textContent = questions[index].q;
+        p1.value = '';
+        p2.value = '';
+      }
+      showQuestion();
+
+      div.querySelector('#check').onclick = () => {
+        if (index >= questions.length) return;
+        const correct = questions[index].a;
+        if (p1.value.trim().toLowerCase() === correct) score1++;
+        if (p2.value.trim().toLowerCase() === correct) score2++;
+        status.textContent = `Correct answer: ${correct}. P1: ${score1} • P2: ${score2}`;
+        index++;
+        showQuestion();
+      };
+    }
+
+    // Load a default game
+    loadGame('reaction-duel');
+  </script>
+</body>
+</html>
